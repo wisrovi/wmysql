@@ -1,5 +1,13 @@
+import re
 from typing import Any, Dict, List, Optional, Tuple, Union
+from wmysql.exceptions import QueryError, SQLInjectionError
 from wmysql.types.sql_types import get_sql_type
+
+
+def validate_identifier(identifier: str) -> None:
+    """Validate SQL identifier to prevent SQL injection."""
+    if not re.match(r"^[a-zA-Z_][a-zA-Z0-9_]*$", identifier):
+        raise SQLInjectionError(f"Invalid identifier: {identifier}")
 
 
 class QueryBuilder:
@@ -50,8 +58,21 @@ class QueryBuilder:
         return self.join(table, condition, "RIGHT")
 
     def where(self, condition: str, *params: Any) -> "QueryBuilder":
-        self._query_parts["where"].append(condition)
-        self._params.extend(params)
+        if params and "=" not in condition and ">" not in condition and "<" not in condition and "LIKE" not in condition.upper() and "IS" not in condition.upper() and "IN" not in condition.upper():
+            if len(params) == 1:
+                cond_str = f"{condition} = %s"
+                val = params[0]
+            elif len(params) == 2 and params[0] in ("=", ">", "<", ">=", "<=", "!=", "LIKE"):
+                cond_str = f"{condition} {params[0]} %s"
+                val = params[1]
+            else:
+                cond_str = f"{condition} = %s"
+                val = params[0]
+            self._query_parts["where"].append(cond_str)
+            self._params.append(val)
+        else:
+            self._query_parts["where"].append(condition)
+            self._params.extend(params)
         return self
 
     def where_and(self, condition: str, *params: Any) -> "QueryBuilder":
@@ -90,24 +111,44 @@ class QueryBuilder:
         return self
 
     def insert(self, table: str, data: Dict[str, Any]) -> "QueryBuilder":
+        self._action = "INSERT"
         self._query_parts["from"] = table
         self._query_parts["insert_values"] = [data]
         return self
 
-    def bulk_insert(self, table: str, data: List[Dict[str, Any]]) -> "QueryBuilder":
+    def bulk_insert(
+        self, table: str, data_list: List[Dict[str, Any]]
+    ) -> "QueryBuilder":
+        self._action = "INSERT"
         self._query_parts["from"] = table
-        self._query_parts["insert_values"] = data
+        self._query_parts["insert_values"] = data_list
         return self
 
     def update(self, table: str, data: Dict[str, Any]) -> "QueryBuilder":
+        self._action = "UPDATE"
         self._query_parts["from"] = table
         self._query_parts["update_values"] = data
         return self
 
-    def delete(self, table: str) -> "QueryBuilder":
-        self._query_parts["from"] = table
-        self._query_parts["delete"] = True
+    def delete(self, table: Optional[str] = None) -> "QueryBuilder":
+        self._action = "DELETE"
+        if table:
+            self._query_parts["from"] = table
         return self
+
+    def build(self) -> str:
+        action = getattr(self, "_action", "SELECT")
+        if action == "INSERT":
+            query, _ = self.build_insert()
+            return query
+        elif action == "UPDATE":
+            query, _ = self.build_update()
+            return query
+        elif action == "DELETE":
+            query, _ = self.build_delete()
+            return query
+        query, _ = self.build_select()
+        return query
 
     def build_select(self) -> Tuple[str, List[Any]]:
         query_parts = []
