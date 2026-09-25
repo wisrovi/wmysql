@@ -22,6 +22,10 @@ class SyncError(WMysqlError):
     pass
 
 
+class SQLInjectionError(WMysqlError):
+    pass
+
+
 __all__ = [
     "WMysqlError",
     "ConnectionError",
@@ -29,4 +33,5 @@ __all__ = [
     "ValidationError",
     "TransactionError",
     "SyncError",
+    "SQLInjectionError",
 ]
