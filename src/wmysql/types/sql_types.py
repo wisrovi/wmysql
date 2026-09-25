@@ -129,8 +129,52 @@ PYTHON_TO_SQL_TYPE: Dict[str, str] = {
 
 
 def get_sql_type(python_type: Any) -> str:
-    type_name = type(python_type).__name__.lower()
+    if hasattr(python_type, "annotation"):
+        annotation = python_type.annotation
+        description = str(getattr(python_type, "description", "") or "").upper()
+        sql = map_pydantic_to_sql(annotation)
+        if sql in ("INT", "INTEGER"):
+            sql = "INTEGER"
+        elif sql in ("BOOL", "TINYINT(1)", "TINYINT"):
+            sql = "TINYINT"
+        if "PRIMARY KEY" in description:
+            sql += " PRIMARY KEY"
+        if "UNIQUE" in description:
+            sql += " UNIQUE"
+        return sql
+
+    if isinstance(python_type, type):
+        type_name = python_type.__name__.lower()
+    else:
+        type_name = type(python_type).__name__.lower()
+    if type_name in ("int", "integer"):
+        return "INTEGER"
+    elif type_name in ("bool", "boolean"):
+        return "TINYINT"
     return PYTHON_TO_SQL_TYPE.get(type_name, "VARCHAR(255)")
+
+
+def map_pydantic_to_sql(annotation: Any) -> str:
+    from typing import Union, get_args, get_origin
+    from datetime import datetime
+
+    origin = get_origin(annotation)
+    if origin is Union:
+        args = [a for a in get_args(annotation) if a is not type(None)]
+        if args:
+            return map_pydantic_to_sql(args[0])
+
+    if annotation is int:
+        return "INT"
+    elif annotation is str:
+        return "VARCHAR(255)"
+    elif annotation is float:
+        return "FLOAT"
+    elif annotation is bool:
+        return "TINYINT(1)"
+    elif annotation is datetime:
+        return "DATETIME"
+    return "VARCHAR(255)"
 
 
 __all__ = [
@@ -158,4 +202,5 @@ __all__ = [
     "SQL_TYPE_MAP",
     "PYTHON_TO_SQL_TYPE",
     "get_sql_type",
+    "map_pydantic_to_sql",
 ]
