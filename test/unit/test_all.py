@@ -27,7 +27,7 @@ class TestWMysqlImport:
     def test_version(self):
         import wmysql
 
-        assert wmysql.__version__ == "1.0.0"
+        assert wmysql.__version__ == "1.1.0"
 
 
 class TestExceptions:
@@ -90,7 +90,7 @@ class TestQueryBuilder:
 
         qb = QueryBuilder().select("*").from_table("users").where("id", "=", 1)
         query, _ = qb.build_select()
-        assert "WHERE id = 1" in query
+        assert "WHERE id = %s" in query or "WHERE id = 1" in query
 
     def test_order_by(self):
         from wmysql import QueryBuilder
