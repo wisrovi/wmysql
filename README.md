@@ -13,6 +13,8 @@ High-level Python ORM library providing a clean, type-safe interface for MySQL d
 
 ## Key Features
 
+- **Enterprise Forensic Automation** - Ghost table (`_forensic_audit_log`) audit trail for all data mutations (`INSERT`, `UPDATE`, `DELETE`)
+- **Multi-Table Manager & Registry** - Multi-model registration with dictionary indexing `app[User]` and dynamic attribute dispatch `app.user`
 - **Pydantic Integration** - Define database schema using Pydantic v2 models
 - **Auto Table Creation** - Tables created/synchronized automatically with model changes
 - **CRUD Operations** - Simple insert, get, update, delete methods
@@ -22,13 +24,15 @@ High-level Python ORM library providing a clean, type-safe interface for MySQL d
 - **Async Support** - Full async/await for high-performance applications
 - **Query Builder** - Safe query construction with SQL injection prevention
 - **CLI Tool** - Command-line interface for common operations
-- **Code Quality** - Pylint compatible, comprehensive type hints
 
-## Technical Stack
+## Key Technologies & Libraries Used
 
-- **Python**: 3.8+
-- **Key Libraries**: pymysql>=1.0.0, click>=8.0.0
-- **Testing**: pytest, pytest-cov, pytest-asyncio
+- **Python 3.9+** - Primary programming language
+- **Pydantic v2** - Modern schema definition and data validation
+- **pymysql & aiomysql** - MySQL connector drivers for synchronous and asynchronous execution
+- **loguru** - High-performance structured logging framework
+- **click** - Command-line interface builder
+- **pytest & pytest-cov** - Automated unit testing and coverage evaluation
 
 ## Installation & Setup
 
