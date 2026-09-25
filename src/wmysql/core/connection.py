@@ -1,3 +1,4 @@
+import threading
 import pymysql
 from pymysql.cursors import DictCursor, SSCursor
 from typing import Optional, Any, Dict, List, Tuple, Union
@@ -30,6 +31,7 @@ class ConnectionManager:
             "autocommit": autocommit,
         }
         self._connection: Optional[pymysql.Connection] = None
+        self._thread_local = threading.local()
 
     def connect(self) -> pymysql.Connection:
         try:
