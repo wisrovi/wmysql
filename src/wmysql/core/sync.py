@@ -4,8 +4,36 @@ from wmysql.types.sql_types import SQL_TYPE_MAP, SQLType
 
 
 class TableSync:
-    def __init__(self, connection_manager: ConnectionManager):
-        self._cm = connection_manager
+    def __init__(self, target: Any = None, db_config: Optional[dict] = None, forensic: bool = False, model: Optional[Any] = None, connection_manager: Optional[ConnectionManager] = None):
+        if isinstance(target, ConnectionManager):
+            self._cm = target
+            self.model = model
+        elif isinstance(target, type):
+            self.model = target
+            self._cm = connection_manager
+        else:
+            self._cm = connection_manager
+            self.model = model or target
+        self.forensic = forensic
+
+    def create_ghost_audit_table(self) -> None:
+        if not self._cm:
+            return
+        query = (
+            "CREATE TABLE IF NOT EXISTS `_forensic_audit_log` ("
+            "`id` BIGINT AUTO_INCREMENT PRIMARY KEY, "
+            "`table_name` VARCHAR(255) NOT NULL, "
+            "`action_type` VARCHAR(50) NOT NULL, "
+            "`record_id` VARCHAR(255) NULL, "
+            "`data_before` LONGTEXT NULL, "
+            "`data_after` LONGTEXT NULL, "
+            "`create_by` INT DEFAULT 1, "
+            "`create_in` DATETIME DEFAULT CURRENT_TIMESTAMP, "
+            "`status` INT DEFAULT 1"
+            ")"
+        )
+        self._cm.execute(query)
+        self._cm.commit()
 
     def create_table(
         self,
@@ -29,6 +57,9 @@ class TableSync:
 
         self._cm.execute(query)
         self._cm.commit()
+
+        if self.forensic:
+            self.create_ghost_audit_table()
 
     def drop_table(self, table_name: str, if_exists: bool = True) -> None:
         if_exists_str = "IF EXISTS " if if_exists else ""
