@@ -10,7 +10,7 @@ class TestWMysqlImport:
     def test_version(self):
         import wmysql
 
-        assert wmysql.__version__ == "1.0.0"
+        assert wmysql.__version__ == "1.1.0"
 
 
 class TestQueryBuilder:
