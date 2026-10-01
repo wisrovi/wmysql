@@ -146,7 +146,10 @@ class WMysql:
         if name_lower in repositories:
             return repositories[name_lower]
 
-        raise AttributeError(f"'{type(self).__name__}' object has no attribute '{name}'")
+        try:
+            return object.__getattribute__(self, name)
+        except AttributeError:
+            raise AttributeError(f"'{type(self).__name__}' object has no attribute '{name}'")
 
     def create(
         self,
